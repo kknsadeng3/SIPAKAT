@@ -27,6 +27,7 @@ function App() {
   const [org,setOrg] = useState(null)
   const [transactions,setTransactions] = useState([])
   const [categories,setCategories] = useState([])
+  const [openingBalance,setOpeningBalance] = useState(0)
   const [page,setPage] = useState('dashboard')
   const [mobileNav,setMobileNav] = useState(false)
   const [showForm,setShowForm] = useState(false)
@@ -54,12 +55,13 @@ function App() {
     if(me) setNotice('Belum ada organisasi aktif pada akun ini. Minta Ketua atau pengelola platform mengundang akun Anda.')
     setMembership(m || null); setOrg(m?.organizations || null)
     if(m?.organization_id) {
-      const [{data:t,error:te},{data:c}] = await Promise.all([
+      const [{data:t,error:te},{data:c},{data:periods}] = await Promise.all([
         supabase.from('cash_transactions').select('*').eq('organization_id',m.organization_id).order('transaction_date',{ascending:false}).limit(300),
-        supabase.from('transaction_categories').select('*').eq('organization_id',m.organization_id).eq('is_active',true)
+        supabase.from('transaction_categories').select('*').eq('organization_id',m.organization_id).eq('is_active',true),
+        supabase.from('accounting_periods').select('opening_balance').eq('organization_id',m.organization_id).eq('status','open').order('start_date',{ascending:false}).limit(1)
       ])
       if(te) setNotice('Data kas belum dapat dimuat: '+te.message)
-      setTransactions(t || []); setCategories(c || [])
+      setTransactions(t || []); setCategories(c || []); setOpeningBalance(Number(periods?.[0]?.opening_balance || 0))
     }
     setBusy(false)
   }
@@ -78,7 +80,7 @@ function App() {
   const approved = transactions.filter(t=>t.status==='approved')
   const income = approved.filter(t=>t.direction==='income').reduce((s,t)=>s+Number(t.amount),0)
   const expense = approved.filter(t=>t.direction==='expense').reduce((s,t)=>s+Number(t.amount),0)
-  const balance = (membership?.opening_balance || 0) + income-expense
+  const balance = openingBalance + income-expense
   const pending = transactions.filter(t=>t.status==='submitted')
   const canEnter = ['chair','treasurer','operator'].includes(membership?.role)
   const canApprove = membership?.role==='chair'
