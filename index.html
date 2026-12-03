@@ -5,7 +5,56 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#123b32" />
     <meta name="description" content="SIPAKAT - Sistem Informasi Pembukuan dan Akuntabilitas Terpadu" />
+    <meta name="color-scheme" content="light" />
     <title>SIPAKAT — Keuangan Organisasi</title>
+    <style>
+      html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#f5f7f6;color:#234438}
+      #boot-screen{min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box}
+      .boot-card{width:min(100%,420px);box-sizing:border-box;background:#fff;border:1px solid #e3ebe5;border-radius:16px;padding:30px;text-align:center;box-shadow:0 12px 40px #163d2a10}
+      .boot-mark{width:46px;height:46px;margin:0 auto 16px;border-radius:13px;background:#e4f1e9;display:grid;place-items:center;color:#1b7055;font-size:24px;font-weight:bold}
+      .boot-title{font-size:19px;font-weight:700;letter-spacing:1px}
+      .boot-text{font-size:13px;line-height:1.7;color:#74857b;margin:10px 0 0}
+      .boot-error{display:none;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff5f3;color:#9d4037;padding:12px;border-radius:8px;font-size:11px;margin-top:16px}
+      .boot-spinner{width:22px;height:22px;border:3px solid #dcebe1;border-top-color:#247451;border-radius:50%;margin:18px auto 0;animation:spin 1s linear infinite}
+      @keyframes spin{to{transform:rotate(360deg)}}
+    </style>
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <body>
+    <div id="root">
+      <div id="boot-screen">
+        <div class="boot-card">
+          <div class="boot-mark">S</div>
+          <div class="boot-title">SIPAKAT</div>
+          <p class="boot-text">Sedang menyiapkan aplikasi pembukuan organisasi...</p>
+          <div class="boot-spinner"></div>
+          <pre class="boot-error" id="boot-error"></pre>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var showError = function (message) {
+          var box = document.getElementById('boot-error');
+          var text = document.querySelector('.boot-text');
+          var spinner = document.querySelector('.boot-spinner');
+          if (!box || !document.getElementById('boot-screen')) return;
+          if (text) text.textContent = 'Aplikasi belum berhasil dimuat. Informasi teknis:';
+          if (spinner) spinner.style.display = 'none';
+          box.style.display = 'block';
+          box.textContent = String(message || 'Kesalahan pemuatan aplikasi');
+        };
+        window.addEventListener('error', function (event) {
+          showError(event.message || (event.target && event.target.src) || 'File aplikasi gagal dimuat');
+        }, true);
+        window.addEventListener('unhandledrejection', function (event) {
+          showError(event.reason && (event.reason.stack || event.reason.message) || event.reason || 'Terjadi kesalahan saat memulai aplikasi');
+        });
+        window.setTimeout(function () {
+          if (document.getElementById('boot-screen')) showError('Aplikasi tidak merespons setelah 12 detik. Periksa koneksi atau pemuatan file aplikasi.');
+        }, 12000);
+      })();
+    </script>
+    <noscript>Aktifkan JavaScript pada browser untuk menggunakan SIPAKAT.</noscript>
+    <script type="module" src="./src/main.jsx"></script>
+  </body>
 </html>
