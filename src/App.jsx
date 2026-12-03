@@ -36,9 +36,35 @@ function App() {
 
   useEffect(() => {
     if (!supabase) { setAuthLoading(false); return }
-    supabase.auth.getSession().then(({data})=>{setSession(data.session);setAuthLoading(false)})
+    let active = true
+    const safetyTimer = window.setTimeout(() => {
+      if (active) {
+        setAuthLoading(false)
+        setAuthError('Koneksi autentikasi membutuhkan waktu terlalu lama. Silakan coba masuk kembali.')
+      }
+    }, 8000)
+
+    supabase.auth.getSession()
+      .then(({data, error}) => {
+        if (!active) return
+        window.clearTimeout(safetyTimer)
+        if (error) setAuthError('Sesi belum dapat diperiksa: ' + error.message)
+        setSession(data?.session || null)
+        setAuthLoading(false)
+      })
+      .catch(error => {
+        if (!active) return
+        window.clearTimeout(safetyTimer)
+        setAuthError('Tidak dapat menghubungi layanan autentikasi: ' + (error?.message || 'Kesalahan koneksi'))
+        setAuthLoading(false)
+      })
+
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,next)=>setSession(next))
-    return ()=>subscription.unsubscribe()
+    return () => {
+      active = false
+      window.clearTimeout(safetyTimer)
+      subscription.unsubscribe()
+    }
   },[])
 
   useEffect(() => { if(session) loadWorkspace(); else {setProfile(null);setMembership(null);setOrg(null);setTransactions([])} },[session])
